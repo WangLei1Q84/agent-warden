@@ -21,8 +21,8 @@ function emitDecision(decision: HookDecision, reason: string): never {
   }));
   if (decision === 'deny') {
     process.stderr.write(`${reason}\n`);
-    process.exit(2);
   }
+  // Structured hook decisions must exit successfully; some hosts continue after hook failures.
   process.exit(0);
 }
 
