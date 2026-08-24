@@ -1,0 +1,55 @@
+{
+  "description": "Fail-closed inspection for commands, sensitive reads, edits, and local MCP calls",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/index.cjs\"",
+            "commandWindows": "node.exe \"${CLAUDE_PLUGIN_ROOT}\\dist\\index.cjs\"",
+            "timeout": 660,
+            "statusMessage": "Agent Warden is checking the command"
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/index.cjs\"",
+            "commandWindows": "node.exe \"${CLAUDE_PLUGIN_ROOT}\\dist\\index.cjs\"",
+            "timeout": 660,
+            "statusMessage": "Agent Warden is checking the file read"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/index.cjs\"",
+            "commandWindows": "node.exe \"${CLAUDE_PLUGIN_ROOT}\\dist\\index.cjs\"",
+            "timeout": 660,
+            "statusMessage": "Agent Warden is checking the file change"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/index.cjs\"",
+            "commandWindows": "node.exe \"${CLAUDE_PLUGIN_ROOT}\\dist\\index.cjs\"",
+            "timeout": 660,
+            "statusMessage": "Agent Warden is checking the MCP request"
+          }
+        ]
+      }
+    ]
+  }
+}

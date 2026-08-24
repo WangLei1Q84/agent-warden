@@ -1,0 +1,8 @@
+{
+  "name": "agent-warden",
+  "version": "0.1.0",
+  "description": "Fail-closed guard for suspicious commands, credential access, exfiltration, persistence, and miner activity",
+  "author": {
+    "name": "Agent Warden contributors"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "agent-warden",
+  "version": "0.1.0",
+  "description": "Fail-closed guard for suspicious commands and secret exfiltration",
+  "author": {
+    "name": "Agent Warden contributors"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Agent Warden",
+    "shortDescription": "Block or confirm suspicious local tool calls.",
+    "longDescription": "Agent Warden inspects shell commands and sensitive file operations before execution, explains each finding, redacts secrets, and remains active in full-access sessions.",
+    "developerName": "Agent Warden contributors",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": "Explain the latest Agent Warden finding and suggest a safer alternative."
+  }
+}

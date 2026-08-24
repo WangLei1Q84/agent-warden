@@ -1,0 +1,26 @@
+# Agent Warden user configuration. Copy to ~/.agent-warden/config.yaml.
+# Defaults are intentionally fail-closed; project overrides stay in this
+# user-owned file so a workspace cannot weaken the guard.
+
+# block: deny every finding. prompt: ask Claude Code or show a local dialog in Codex.
+mode: block
+
+# Only these hosts avoid the generic outbound-network finding. Other rules still apply.
+trustedDomains:
+  - localhost
+  - 127.0.0.1
+  - ::1
+
+# Native approval dialog limit in prompt mode.
+promptTimeoutSeconds: 300
+
+# Inspect scripts referenced from the system temp directory before running them.
+inspectTempScripts: true
+
+# Maximum redacted agent/tool text included in a report.
+maxReportChars: 900
+
+# Optional project-specific mode. Use an absolute path; subdirectories inherit it.
+# projects:
+#   "D:/code/ai/lower-risk-project":
+#     mode: prompt

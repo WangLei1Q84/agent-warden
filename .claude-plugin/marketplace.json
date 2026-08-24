@@ -1,0 +1,21 @@
+{
+  "name": "agent-warden",
+  "owner": {
+    "name": "Agent Warden contributors"
+  },
+  "metadata": {
+    "description": "Fail-closed local security guard for agent tool calls"
+  },
+  "plugins": [
+    {
+      "name": "agent-warden",
+      "description": "Blocks or confirms suspicious commands and secret-exfiltration attempts",
+      "version": "0.1.0",
+      "author": {
+        "name": "Agent Warden contributors"
+      },
+      "source": "./",
+      "category": "security"
+    }
+  ]
+}

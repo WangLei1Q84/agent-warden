@@ -1,0 +1,63 @@
+{
+  "name": "agent-warden",
+  "version": "0.1.0",
+  "description": "Fail-closed command and secret-exfiltration guard for Codex and Claude Code",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "exports": {
+    ".": "./dist/index.cjs"
+  },
+  "bin": {
+    "agent-warden": "dist/cli.cjs",
+    "agent-warden-hook": "dist/index.cjs"
+  },
+  "license": "MIT",
+  "author": "Agent Warden contributors",
+  "keywords": [
+    "claude-code",
+    "codex-plugin",
+    "claude-code-plugin",
+    "safety",
+    "security",
+    "shell",
+    "command-filter"
+  ],
+  "files": [
+    "dist",
+    ".agents",
+    ".claude-plugin",
+    ".codex-plugin",
+    "hooks",
+    "scripts",
+    "skills",
+    "config",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "pnpm run build && vitest run",
+    "test:unit": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "eval": "node dist/cli.cjs eval",
+    "doctor": "node dist/cli.cjs doctor",
+    "prepublishOnly": "pnpm run typecheck && pnpm run test"
+  },
+  "dependencies": {
+    "bash-parser": "npm:@banyudu/bash-parser@0.6.0",
+    "yaml": "^2.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "packageManager": "pnpm@9.15.1"
+}

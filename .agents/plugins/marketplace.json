@@ -1,0 +1,20 @@
+{
+  "name": "agent-warden",
+  "interface": {
+    "displayName": "Agent Warden"
+  },
+  "plugins": [
+    {
+      "name": "agent-warden",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
