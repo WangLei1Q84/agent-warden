@@ -1,4 +1,5 @@
 import { fingerprintText, redactText } from './redaction';
+import type { EnforcementDecision } from './decision';
 import type { GuardMode } from './security-config';
 import type { InspectionTarget, SecurityFinding } from './security';
 
@@ -9,6 +10,7 @@ export function formatSecurityReport(
   findings: SecurityFinding[],
   mode: GuardMode,
   maxReportChars: number,
+  decision: EnforcementDecision = mode === 'block' ? 'deny' : 'ask',
 ): string {
   const fingerprint = fingerprintText(target.text);
   const ordered = [...findings].sort((left, right) => SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity]);
@@ -20,7 +22,7 @@ export function formatSecurityReport(
   }
 
   return [
-    `[agent-warden] ${mode === 'block' ? 'BLOCKED' : 'USER CONFIRMATION REQUIRED'}`,
+    `[agent-warden] ${decision === 'deny' ? 'BLOCKED' : 'USER CONFIRMATION REQUIRED'}`,
     `Tool: ${target.toolName}`,
     `Mode: ${mode}`,
     'Reasons:',

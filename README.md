@@ -23,6 +23,8 @@ The hook reports stable rule IDs, severity, the concrete reason, a redacted copy
 
 `prompt` lets Claude Code return its native `ask` decision. Codex currently parses `ask` but does not pause for it in `PreToolUse`, so Agent Warden opens a local one-time approval dialog for Codex. If a dialog cannot be shown, including on a headless host, the request is denied. There is no “allow for the rest of the session” bypass.
 
+Prompt mode is not an override for known malicious behavior. Credential exfiltration, DNS exfiltration, download-and-execute, encoded execution, reverse shells, miners, defense evasion, and attempts to modify Agent Warden remain blocked without an approval option. Reviewable operations such as an unknown outbound destination, a credential read, or connecting to an unconfigured SSH host can still ask for one-time approval.
+
 ```text
 node dist/cli.cjs mode block --user
 node dist/cli.cjs mode prompt --user
