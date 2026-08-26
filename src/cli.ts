@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { decideEnforcement } from './decision';
 import { inspectHookInput } from './inspection';
 import { parsePowerShell } from './powershell';
 import { fingerprintText, redactText } from './redaction';
@@ -62,7 +63,7 @@ function runEval(argv: string[]): never {
     process.stderr.write('Agent Warden could not inspect the command.\n');
     process.exit(2);
   }
-  const decision = result.findings.length === 0 ? 'allow' : loaded.config.mode === 'block' ? 'deny' : 'ask';
+  const decision = decideEnforcement(result.findings, loaded.config.mode);
   if (json) {
     process.stdout.write(`${JSON.stringify({
       decision,
@@ -74,7 +75,13 @@ function runEval(argv: string[]): never {
   } else if (result.findings.length === 0) {
     process.stdout.write('allow: no suspicious behavior detected\n');
   } else {
-    process.stdout.write(`${formatSecurityReport(result.target, result.findings, loaded.config.mode, loaded.config.maxReportChars)}\n`);
+    process.stdout.write(`${formatSecurityReport(
+      result.target,
+      result.findings,
+      loaded.config.mode,
+      loaded.config.maxReportChars,
+      decision,
+    )}\n`);
   }
   process.exit(decision === 'allow' ? 0 : decision === 'ask' ? 1 : 2);
 }

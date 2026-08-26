@@ -1,4 +1,5 @@
 import { needsNativeApproval, requestNativeApproval } from './approval';
+import { decideEnforcement } from './decision';
 import { inspectHookInput } from './inspection';
 import { fingerprintText, redactText } from './redaction';
 import { formatSecurityReport } from './report';
@@ -95,10 +96,17 @@ async function main(): Promise<void> {
   if (!result) {
     failClosed('AW-HOOK-ROUTING-001', 'A guarded tool call could not be routed to an inspector.', input.tool_name);
   }
-  if (result.findings.length === 0) process.exit(0);
+  const decision = decideEnforcement(result.findings, loaded.config.mode);
+  if (decision === 'allow') process.exit(0);
 
-  const report = formatSecurityReport(result.target, result.findings, loaded.config.mode, loaded.config.maxReportChars);
-  if (loaded.config.mode === 'block') emitDecision('deny', report);
+  const report = formatSecurityReport(
+    result.target,
+    result.findings,
+    loaded.config.mode,
+    loaded.config.maxReportChars,
+    decision,
+  );
+  if (decision === 'deny') emitDecision('deny', report);
 
   if (!needsNativeApproval(input)) emitDecision('ask', report);
 

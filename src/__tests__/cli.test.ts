@@ -6,7 +6,14 @@ const CLI_BIN = resolve(__dirname, '../../dist/cli.cjs');
 
 function cli(...args: string[]) {
   try {
-    return { stdout: execFileSync(process.execPath, [CLI_BIN, ...args], { encoding: 'utf8', timeout: 5000 }), exitCode: 0 };
+    return {
+      stdout: execFileSync(process.execPath, [CLI_BIN, ...args], {
+        encoding: 'utf8',
+        timeout: 5000,
+        env: { ...process.env, AGENT_WARDEN_MODE: 'block' },
+      }),
+      exitCode: 0,
+    };
   } catch (error: any) {
     return { stdout: error.stdout ?? '', stderr: error.stderr ?? '', exitCode: error.status ?? 1 };
   }
