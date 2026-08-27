@@ -40,6 +40,188 @@ function commandMatchesName(cmd: ParsedCommand, name: string): boolean {
   return cmd.command === name;
 }
 
+type RtkInvocation =
+  | { kind: 'allow'; label: string }
+  | { kind: 'ask'; label: string }
+  | { kind: 'command'; command: string; args: string[]; label: string }
+  | { kind: 'shell'; command: string; label: string };
+
+const RTK_EXECUTING_SUBCOMMANDS = new Set(['err', 'test', 'summary', 'run', 'proxy']);
+const RTK_META_SUBCOMMANDS = new Set([
+  'read', 'smart', 'json', 'deps', 'env', 'diff', 'log', 'init', 'gain',
+  'cc-economics', 'config', 'discover', 'session', 'telemetry', 'learn',
+  'pipe', 'trust', 'untrust', 'verify', 'rewrite', 'hook', 'hook-audit',
+]);
+
+function isRtkCommandName(command: string): boolean {
+  return /^(?:rtk|rtk\.exe)$/i.test(command);
+}
+
+function stripRtkGlobalOptions(args: string[], start = 0): { index: number; help: boolean } {
+  let index = start;
+  while (index < args.length) {
+    const arg = args[index];
+    if (/^-v+$/.test(arg) || arg === '--verbose' || arg === '--ultra-compact' || arg === '--skip-env') {
+      index++;
+      continue;
+    }
+    if (arg === '--') {
+      return { index: index + 1, help: false };
+    }
+    if (arg === '-h' || arg === '--help' || arg === '-V' || arg === '--version') {
+      return { index, help: true };
+    }
+    break;
+  }
+  return { index, help: false };
+}
+
+function parseRtkExecutingInvocation(args: string[], start: number, label: string): RtkInvocation | null {
+  let index = start;
+  while (index < args.length) {
+    const arg = args[index];
+    if (/^-v+$/.test(arg) || arg === '--verbose' || arg === '--ultra-compact' || arg === '--skip-env') {
+      index++;
+      continue;
+    }
+    if (arg === '--') {
+      index++;
+      break;
+    }
+    if (arg === '-h' || arg === '--help' || arg === '-V' || arg === '--version') {
+      return { kind: 'allow', label: 'meta' };
+    }
+    if (label === 'run' && (arg === '-c' || arg === '--command')) {
+      const command = args[index + 1];
+      return command === undefined || index + 2 !== args.length
+        ? null
+        : { kind: 'shell', command, label };
+    }
+    if (label === 'run' && arg.startsWith('--command=')) {
+      return index + 1 === args.length
+        ? { kind: 'shell', command: arg.slice('--command='.length), label }
+        : null;
+    }
+    if (label === 'run' && arg.startsWith('-c=')) {
+      return index + 1 === args.length
+        ? { kind: 'shell', command: arg.slice(3), label }
+        : null;
+    }
+    if (arg.startsWith('-')) return null;
+    break;
+  }
+
+  const command = args.slice(index).join(' ');
+  return command ? { kind: 'shell', command, label } : null;
+}
+
+function parseRtkInvocation(args: string[]): RtkInvocation | null {
+  const top = stripRtkGlobalOptions(args);
+  if (top.help || top.index >= args.length) return { kind: 'allow', label: 'meta' };
+
+  const subcommand = args[top.index];
+  const subcommandArgsStart = top.index + 1;
+  const normalized = subcommand.toLowerCase();
+
+  if (normalized === 'help') return { kind: 'allow', label: 'meta' };
+
+  if (RTK_EXECUTING_SUBCOMMANDS.has(normalized)) {
+    return parseRtkExecutingInvocation(args, subcommandArgsStart, normalized);
+  }
+
+  if (RTK_META_SUBCOMMANDS.has(normalized)) {
+    const meta = stripRtkGlobalOptions(args, subcommandArgsStart);
+    return meta.help
+      ? { kind: 'allow', label: 'meta' }
+      : { kind: 'ask', label: 'meta' };
+  }
+
+  if (subcommand.startsWith('-')) return null;
+  return {
+    kind: 'command',
+    command: subcommand,
+    args: args.slice(subcommandArgsStart),
+    label: subcommand,
+  };
+}
+
+function parseRtkShellCommand(command: string): ParseResult {
+  const parsed = parseCommand(command);
+  if (parsed.parseError || parsed.commands.length !== 1) return parsed;
+
+  const [wrapped] = parsed.commands;
+  if (/^(?:sh|bash|zsh)$/i.test(wrapped.command) && wrapped.args[0] === '-c' && wrapped.args.length > 1) {
+    return parseCommand(wrapped.args.slice(1).join(' '));
+  }
+  return parsed;
+}
+
+function structuredRtkCommand(command: string, args: string[], source: ParsedCommand): ParseResult {
+  return {
+    commands: [{
+      command,
+      originalCommand: command,
+      args,
+      envPrefixes: source.envPrefixes,
+      raw: [command, ...args].join(' '),
+    }],
+    hasSubshell: false,
+    subshellCommands: [],
+    parseError: false,
+  };
+}
+
+function evaluateRtkCommand(
+  cmd: ParsedCommand,
+  config: WardenConfig,
+  cwd?: string,
+  depth: number = 0,
+): CommandEvalDetail {
+  const invocation = parseRtkInvocation(cmd.args);
+  if (!invocation) {
+    return {
+      command: cmd.command,
+      args: cmd.args,
+      decision: 'ask',
+      reason: 'rtk invocation could not be resolved safely',
+      matchedRule: 'rtk:unresolved',
+    };
+  }
+
+  if (invocation.kind === 'allow') {
+    return {
+      command: cmd.command,
+      args: cmd.args,
+      decision: 'allow',
+      reason: 'rtk help/version command',
+      matchedRule: 'rtk:meta',
+    };
+  }
+
+  if (invocation.kind === 'ask') {
+    return {
+      command: cmd.command,
+      args: cmd.args,
+      decision: 'ask',
+      reason: 'rtk command is not a transparent command proxy',
+      matchedRule: 'rtk:meta',
+    };
+  }
+
+  const parsed = invocation.kind === 'shell'
+    ? parseRtkShellCommand(invocation.command)
+    : structuredRtkCommand(invocation.command, invocation.args, cmd);
+
+  const result = evaluate(parsed, config, cwd, depth + 1);
+  return {
+    command: cmd.command,
+    args: cmd.args,
+    decision: result.decision,
+    reason: `rtk ${invocation.label}: ${result.reason}`,
+    matchedRule: `rtk:${invocation.label}`,
+  };
+}
+
 const MAX_RECURSION_DEPTH = 10;
 
 export function evaluate(parsed: ParseResult, config: WardenConfig, cwd?: string, depth?: number): EvalResult;
@@ -119,6 +301,12 @@ function evaluateCommand(cmd: ParsedCommand, config: WardenConfig, cwd?: string,
     if (layer.alwaysAllow.some(name => commandMatchesName(cmd, name))) {
       return { command, args, decision: 'allow', reason: `"${command}" is safe`, matchedRule: 'alwaysAllow' };
     }
+  }
+
+  // RTK is an output-filtering proxy. Inspect the command it wraps instead of
+  // treating the proxy executable itself as an unknown command.
+  if (isRtkCommandName(command)) {
+    return evaluateRtkCommand(cmd, config, cwd, depth);
   }
 
   // 2. Target-based policy overrides (paths, databases, endpoints)

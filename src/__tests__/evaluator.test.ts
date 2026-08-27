@@ -193,6 +193,41 @@ describe('evaluator', () => {
     });
   });
 
+  describe('rtk transparent proxy', () => {
+    it('evaluates the wrapped command instead of treating rtk as unknown', () => {
+      const result = eval_('rtk git status');
+      expect(result.decision).toBe('allow');
+      expect(result.details[0]?.matchedRule).toBe('rtk:git');
+    });
+
+    it('handles rtk global options', () => {
+      expect(eval_('rtk --verbose --ultra-compact git status').decision).toBe('allow');
+    });
+
+    it('evaluates rtk proxy and run forms recursively', () => {
+      expect(eval_('rtk proxy git status').decision).toBe('allow');
+      expect(eval_('rtk proxy sudo apt install').decision).toBe('deny');
+      expect(eval_('rtk run -c "sudo apt install"').decision).toBe('deny');
+      expect(eval_('rtk run git status').decision).toBe('allow');
+      expect(eval_("rtk run 'git status'").decision).toBe('allow');
+    });
+
+    it('does not confuse RTK execution subcommands with safe command names', () => {
+      expect(eval_('rtk err sudo apt install').decision).toBe('deny');
+      expect(eval_('rtk test sudo apt install').decision).toBe('deny');
+      expect(eval_('rtk summary sudo apt install').decision).toBe('deny');
+    });
+
+    it('asks before running RTK-specific commands that are not transparent proxies', () => {
+      expect(eval_('rtk env').decision).toBe('ask');
+      expect(eval_('rtk init').decision).toBe('ask');
+    });
+
+    it('does not allow an unresolved wrapped command', () => {
+      expect(eval_('rtk totally-unknown-command').decision).toBe('ask');
+    });
+  });
+
   describe('subshells', () => {
     it('allows $(safe-command) when inner command is always-allow', () => {
       expect(eval_('echo $(whoami)').decision).toBe('allow');
